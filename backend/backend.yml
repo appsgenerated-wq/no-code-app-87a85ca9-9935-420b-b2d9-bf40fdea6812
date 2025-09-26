@@ -1,0 +1,69 @@
+name: FlavorFleet
+description: A food app for managing restaurants and their menus.
+
+entities:
+  User:
+    authenticable: true
+    properties:
+      - name
+      - { name: email, type: email }
+      - { name: role, type: choice, options: { values: [admin, owner, customer], default: customer } }
+    policies:
+      create:
+        - access: admin
+      read:
+        - { access: restricted, allow: User, condition: self }
+        - access: admin
+      update:
+        - { access: restricted, allow: User, condition: self }
+        - access: admin
+      delete:
+        - access: admin
+      signup:
+        - access: public
+
+  Restaurant:
+    properties:
+      - { name: title, type: string, options: { validation: { required: true } } }
+      - { name: description, type: text }
+      - { name: cuisine, type: choice, options: { values: [Italian, Mexican, American, Asian, Other], default: Other } }
+      - { name: photo, type: image, options: { sizes: { thumbnail: { width: 400, height: 300 } } } }
+    belongsTo:
+      - { name: owner, entity: User }
+    policies:
+      create:
+        - { access: restricted, allow: [owner, admin] }
+      read:
+        - access: public
+      update:
+        - { access: restricted, allow: [owner, admin], condition: self }
+      delete:
+        - { access: restricted, allow: [owner, admin], condition: self }
+
+  MenuItem:
+    properties:
+      - { name: title, type: string, options: { validation: { required: true } } }
+      - { name: description, type: text }
+      - { name: price, type: money, options: { currency: 'USD', validation: { required: true } } }
+      - { name: category, type: choice, options: { values: [Appetizer, Main, Dessert, Drink], default: Main } }
+    belongsTo:
+      - { name: restaurant, entity: Restaurant }
+      - { name: owner, entity: User } # For direct ownership check
+    policies:
+      create:
+        - { access: restricted, allow: [owner, admin] }
+      read:
+        - access: public
+      update:
+        - { access: restricted, allow: [owner, admin], condition: self }
+      delete:
+        - { access: restricted, allow: [owner, admin], condition: self }
+
+
+# Health check endpoint for connection testing
+endpoints:
+  healthCheck:
+    path: /api/health
+    method: GET
+    handler: healthCheck
+    policies: []  # Public access for health checks
